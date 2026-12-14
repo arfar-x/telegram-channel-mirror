@@ -233,7 +233,8 @@ All live events are pushed onto an `asyncio.Queue`. A single consumer coroutine 
 | `TEMP_MEDIA_DIR` | ❌ | `temp_media` | Temp directory for downloaded media |
 | `LOG_LEVEL` | ❌ | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | `LOG_DIR` | ❌ | `logs` | Directory for the rotating `mirror.log` file (rotated at midnight); empty disables file logging |
-| `LOG_RETENTION_DAYS` | ❌ | `7` | Number of daily rotated log files to keep |
+| `LOG_RETENTION_DAYS` | ❌ | `7` | Days of `mirror.log` (INFO+: progress, warnings, errors) to keep |
+| `DEBUG_LOG_RETENTION_DAYS` | ❌ | `4` | Days of `debug.log` (DEBUG records + flood-wait/retry messages) to keep |
 
 ---
 
