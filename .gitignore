@@ -27,3 +27,5 @@ temp_media/
 
 # rclone Google Drive credentials
 rclone.conf
+# Log files
+logs/

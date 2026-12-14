@@ -26,6 +26,7 @@ services:
       - SESSION_NAME=session_data/mirror_bot
     volumes:
       - ./session_data:/app/session_data
+      - ./logs:/app/logs
     stdin_open: true
     tty: true
 
