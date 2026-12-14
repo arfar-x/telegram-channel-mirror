@@ -1,18 +1,19 @@
 """Logging configuration: console + two daily-rotated log files.
 
-- ``mirror.log``  (LOG_RETENTION_DAYS, default 7): INFO and above — how the
+- ``mirror-YYYY-MM-DD.log``  (LOG_RETENTION_DAYS, default 7): INFO and above — how the
   project is performing, plus warnings and errors. Transient retry/flood-wait
   chatter from ``utils.retry`` is excluded so it doesn't drown real signal.
-- ``debug.log``   (DEBUG_LOG_RETENTION_DAYS, default 4): DEBUG records from
+- ``debug-YYYY-MM-DD.log``   (DEBUG_LOG_RETENTION_DAYS, default 4): DEBUG records from
   this project plus everything from ``utils.retry`` (flood waits, backoffs).
 - Console: everything at LOG_LEVEL and above (unchanged behaviour).
 """
 
 from __future__ import annotations
 
+import datetime
 import logging
 import os
-from logging.handlers import TimedRotatingFileHandler
+import re
 
 _FORMAT = "%(asctime)s %(levelname)-8s %(name)s: %(message)s"
 _RETRY_LOGGER = "utils.retry"
@@ -30,10 +31,45 @@ class _DebugFilter(logging.Filter):
         return record.levelno == logging.DEBUG
 
 
-def _file_handler(path: str, days: int, level: int, flt: logging.Filter):
-    h = TimedRotatingFileHandler(
-        path, when="midnight", backupCount=days, encoding="utf-8"
-    )
+class DatedFileHandler(logging.FileHandler):
+    """Writes to ``<prefix>-YYYY-MM-DD.log``, switching files at midnight and
+    deleting files of this prefix older than ``days`` days."""
+
+    def __init__(self, directory: str, prefix: str, days: int):
+        self._dir, self._prefix, self._days = directory, prefix, days
+        self._date = datetime.date.today()
+        super().__init__(self._path(self._date), encoding="utf-8")
+        self._prune()
+
+    def _path(self, d: datetime.date) -> str:
+        return os.path.join(self._dir, f"{self._prefix}-{d.isoformat()}.log")
+
+    def _prune(self) -> None:
+        cutoff = datetime.date.today() - datetime.timedelta(days=self._days - 1)
+        for name in os.listdir(self._dir):
+            m = re.fullmatch(rf"{re.escape(self._prefix)}-(\d{{4}}-\d{{2}}-\d{{2}})\.log", name)
+            if m and datetime.date.fromisoformat(m.group(1)) < cutoff:
+                try:
+                    os.remove(os.path.join(self._dir, name))
+                except OSError:
+                    pass
+
+    def emit(self, record: logging.LogRecord) -> None:
+        today = datetime.date.today()
+        if today != self._date:
+            self.acquire()
+            try:
+                self.close()
+                self._date = today
+                self.baseFilename = os.path.abspath(self._path(today))
+                self._prune()
+            finally:
+                self.release()
+        super().emit(record)  # reopens the stream lazily after close()
+
+
+def _file_handler(directory: str, prefix: str, days: int, level: int, flt: logging.Filter):
+    h = DatedFileHandler(directory, prefix, days)
     h.setLevel(level)
     h.addFilter(flt)
     return h
@@ -51,11 +87,11 @@ def setup_logging(level: str = "INFO") -> None:
         os.makedirs(log_dir, exist_ok=True)
         if main_days > 0:
             handlers.append(_file_handler(
-                os.path.join(log_dir, "mirror.log"), main_days,
+                log_dir, "mirror", main_days,
                 logging.INFO, _MainFilter()))
         if debug_days > 0:
             handlers.append(_file_handler(
-                os.path.join(log_dir, "debug.log"), debug_days,
+                log_dir, "debug", debug_days,
                 logging.DEBUG, _DebugFilter()))
 
     # Root passes everything; each handler applies its own level/filter.

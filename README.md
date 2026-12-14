@@ -232,9 +232,9 @@ All live events are pushed onto an `asyncio.Queue`. A single consumer coroutine 
 | `PIN_SYNC_DELAY` | ❌ | `3.0` | Seconds between pin calls when syncing pinned messages (Telegram flood-waits rapid pin calls much more aggressively than sends) |
 | `TEMP_MEDIA_DIR` | ❌ | `temp_media` | Temp directory for downloaded media |
 | `LOG_LEVEL` | ❌ | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
-| `LOG_DIR` | ❌ | `logs` | Directory for the rotating `mirror.log` file (rotated at midnight); empty disables file logging |
-| `LOG_RETENTION_DAYS` | ❌ | `7` | Days of `mirror.log` (INFO+: progress, warnings, errors) to keep |
-| `DEBUG_LOG_RETENTION_DAYS` | ❌ | `4` | Days of `debug.log` (DEBUG records + flood-wait/retry messages) to keep |
+| `LOG_DIR` | ❌ | `logs` | Directory for the daily-dated log files (`mirror-YYYY-MM-DD.log`, `debug-YYYY-MM-DD.log`); empty disables file logging |
+| `LOG_RETENTION_DAYS` | ❌ | `7` | Days of `mirror-YYYY-MM-DD.log` (INFO+: progress, warnings, errors) to keep |
+| `DEBUG_LOG_RETENTION_DAYS` | ❌ | `4` | Days of `debug-YYYY-MM-DD.log` (DEBUG records + flood-wait/retry messages) to keep |
 
 ---
 
