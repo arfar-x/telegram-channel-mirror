@@ -105,6 +105,9 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/mirror
 # Optional
 ENABLE_DELETE_SYNC=false
 LOG_LEVEL=INFO
+LOG_DIR=logs
+LOG_RETENTION_DAYS=7
+DEBUG_LOG_RETENTION_DAYS=4
 ```
 
 You need a running PostgreSQL instance. The included `docker-compose.yml` starts one for you, or point `DATABASE_URL` at any existing server. The app creates its tables automatically on first connect.
