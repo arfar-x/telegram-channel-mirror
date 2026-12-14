@@ -43,6 +43,7 @@ from telethon.tl.types import (
 from db import Database
 from utils.links import rewrite_self_links
 from utils.media import MediaHandler
+from utils.metadata import DEFAULT_SEPARATOR, append_footer
 from utils.retry import with_retry
 
 logger = logging.getLogger(__name__)
@@ -56,7 +57,11 @@ class MessageSender:
         media_handler: MediaHandler,
         source_channel: int,
         dest_channel: int,
+        metadata_enabled: bool = True,
+        metadata_separator: str = DEFAULT_SEPARATOR,
     ) -> None:
+        self._meta_enabled = metadata_enabled
+        self._meta_sep = metadata_separator
         self._client = client
         self._db = db
         self._mh = media_handler
@@ -74,6 +79,18 @@ class MessageSender:
             source_bare_id=self._source_bare,
             dest_bare_id=self._dest_bare,
             resolve_dest_id=self._db.get_dest_id,
+        )
+
+    def _append_metadata(self, text, message: Message):
+        """Append the date footer (see utils/metadata.py) to non-empty text.
+
+        Appended at the very end, so existing entity offsets stay valid.
+        Media without any caption is left alone.
+        """
+        if not self._meta_enabled:
+            return text
+        return append_footer(
+            text, message.date, message.edit_date, self._meta_sep
         )
 
     # ------------------------------------------------------------------
@@ -229,6 +246,7 @@ class MessageSender:
     async def _send_text(self, message: Message) -> int | None:
         reply_to = await self._resolve_reply(message)
         text, entities = await self._rewrite_links(message.message, message.entities)
+        text = self._append_metadata(text, message)
 
         sent = await self._client.send_message(
             entity=self._dest,
@@ -274,7 +292,7 @@ class MessageSender:
 
         reply_to = await self._resolve_reply(message)
         caption, entities = await self._rewrite_links(message.message, message.entities)
-        caption = caption or ""
+        caption = self._append_metadata(caption, message) or ""
 
         # Voice notes and video notes need special flags
         is_voice = MediaHandler.is_voice(message)
@@ -375,7 +393,7 @@ class MessageSender:
             caption, entities = await self._rewrite_links(
                 first_msg.message, first_msg.entities
             )
-            caption = caption or ""
+            caption = self._append_metadata(caption, first_msg) or ""
 
             reply_to = await self._resolve_reply(first_msg)
 
@@ -468,6 +486,7 @@ class MessageSender:
         text, entities = await self._rewrite_links(
             new_message.message, new_message.entities
         )
+        text = self._append_metadata(text, new_message)
         # Both media captions and plain text are edited the same way: Telegram
         # only allows caption/text changes on media, never a media swap.
         try:

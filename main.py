@@ -82,6 +82,8 @@ async def main() -> None:
         media_handler=media_handler,
         source_channel=cfg.source_channel,
         dest_channel=cfg.destination_channel,
+        metadata_enabled=cfg.metadata_enabled,
+        metadata_separator=cfg.metadata_separator,
     )
 
     dispatcher = EventDispatcher(

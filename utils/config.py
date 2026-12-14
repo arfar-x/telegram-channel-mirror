@@ -47,6 +47,8 @@ class Config:
     pin_sync_delay: float = 3.0
     temp_media_dir: Path = field(default_factory=lambda: Path("temp_media"))
     log_level: str = "INFO"
+    metadata_enabled: bool = True
+    metadata_separator: str = "---"
 
 
 def load_config() -> Config:
@@ -65,4 +67,6 @@ def load_config() -> Config:
         pin_sync_delay=_float_env("PIN_SYNC_DELAY", 3.0),
         temp_media_dir=temp_dir,
         log_level=os.environ.get("LOG_LEVEL", "INFO").upper(),
+        metadata_enabled=_bool_env("METADATA_ENABLED", True),
+        metadata_separator=os.environ.get("METADATA_SEPARATOR", "---"),
     )
