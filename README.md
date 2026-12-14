@@ -109,8 +109,7 @@ LOG_DIR=logs
 LOG_RETENTION_DAYS=7
 DEBUG_LOG_RETENTION_DAYS=4
 METADATA_ENABLED=true
-METADATA_DATE_FORMAT=%Y-%m-%d %H:%M UTC
-METADATA_SEPARATOR=──────────
+METADATA_SEPARATOR=━━━━━━ ✦ ━━━━━━
 ```
 
 You need a running PostgreSQL instance. The included `docker-compose.yml` starts one for you, or point `DATABASE_URL` at any existing server. The app creates its tables automatically on first connect.
@@ -241,9 +240,8 @@ All live events are pushed onto an `asyncio.Queue`. A single consumer coroutine 
 | `LOG_DIR` | ❌ | `logs` | Directory for the daily-dated log files (`mirror-YYYY-MM-DD.log`, `debug-YYYY-MM-DD.log`); empty disables file logging |
 | `LOG_RETENTION_DAYS` | ❌ | `7` | Days of `mirror-YYYY-MM-DD.log` (INFO+: progress, warnings, errors) to keep |
 | `DEBUG_LOG_RETENTION_DAYS` | ❌ | `4` | Days of `debug-YYYY-MM-DD.log` (DEBUG records + flood-wait/retry messages) to keep |
-| `METADATA_ENABLED` | ❌ | `true` | Append a separator line and the original post date (UTC) to mirrored text/captions. Media without a caption is left untouched |
-| `METADATA_DATE_FORMAT` | ❌ | `%Y-%m-%d %H:%M UTC` | `strftime` format for the appended date |
-| `METADATA_SEPARATOR` | ❌ | `──────────` | Separator line placed between content and date |
+| `METADATA_ENABLED` | ❌ | `true` | Append a separator and the post date (Gregorian UTC + Jalali Tehran; plus edit date if edited) to mirrored text/captions. Media without a caption is left untouched |
+| `METADATA_SEPARATOR` | ❌ | `━━━━━━ ✦ ━━━━━━` | Separator line placed between content and date |
 
 ---
 

@@ -48,8 +48,7 @@ class Config:
     temp_media_dir: Path = field(default_factory=lambda: Path("temp_media"))
     log_level: str = "INFO"
     metadata_enabled: bool = True
-    metadata_date_format: str = "%Y-%m-%d %H:%M UTC"
-    metadata_separator: str = "──────────"
+    metadata_separator: str = "━━━━━━ ✦ ━━━━━━"
 
 
 def load_config() -> Config:
@@ -69,6 +68,5 @@ def load_config() -> Config:
         temp_media_dir=temp_dir,
         log_level=os.environ.get("LOG_LEVEL", "INFO").upper(),
         metadata_enabled=_bool_env("METADATA_ENABLED", True),
-        metadata_date_format=os.environ.get("METADATA_DATE_FORMAT", "%Y-%m-%d %H:%M UTC"),
-        metadata_separator=os.environ.get("METADATA_SEPARATOR", "──────────"),
+        metadata_separator=os.environ.get("METADATA_SEPARATOR", "━━━━━━ ✦ ━━━━━━"),
     )

@@ -83,7 +83,6 @@ async def main() -> None:
         source_channel=cfg.source_channel,
         dest_channel=cfg.destination_channel,
         metadata_enabled=cfg.metadata_enabled,
-        metadata_date_format=cfg.metadata_date_format,
         metadata_separator=cfg.metadata_separator,
     )
 

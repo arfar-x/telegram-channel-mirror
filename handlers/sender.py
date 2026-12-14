@@ -23,7 +23,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from datetime import timezone
 from typing import Sequence
 
 from telethon import TelegramClient
@@ -44,6 +43,7 @@ from telethon.tl.types import (
 from db import Database
 from utils.links import rewrite_self_links
 from utils.media import MediaHandler
+from utils.metadata import DEFAULT_SEPARATOR, append_footer
 from utils.retry import with_retry
 
 logger = logging.getLogger(__name__)
@@ -58,11 +58,9 @@ class MessageSender:
         source_channel: int,
         dest_channel: int,
         metadata_enabled: bool = True,
-        metadata_date_format: str = "%Y-%m-%d %H:%M UTC",
-        metadata_separator: str = "──────────",
+        metadata_separator: str = DEFAULT_SEPARATOR,
     ) -> None:
         self._meta_enabled = metadata_enabled
-        self._meta_fmt = metadata_date_format
         self._meta_sep = metadata_separator
         self._client = client
         self._db = db
@@ -84,17 +82,16 @@ class MessageSender:
         )
 
     def _append_metadata(self, text, message: Message):
-        """Append "<separator>\n<post date>" to non-empty text/captions.
+        """Append the date footer (see utils/metadata.py) to non-empty text.
 
-        Appended at the very end, so existing entity offsets stay valid. Media
-        without any caption is left alone (no caption is invented for it).
-        The date is the source post's original date (UTC), so edits and
-        retries always produce the identical footer.
+        Appended at the very end, so existing entity offsets stay valid.
+        Media without any caption is left alone.
         """
-        if not self._meta_enabled or not text:
+        if not self._meta_enabled:
             return text
-        date = message.date.astimezone(timezone.utc).strftime(self._meta_fmt)
-        return f"{text}\n\n{self._meta_sep}\n{date}"
+        return append_footer(
+            text, message.date, message.edit_date, self._meta_sep
+        )
 
     # ------------------------------------------------------------------
     # Public entry points
