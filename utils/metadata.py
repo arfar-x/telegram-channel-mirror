@@ -4,7 +4,7 @@ Layout (edit lines only present when the source post was edited)::
 
     <content>
 
-    ━━━━━━ ✦ ━━━━━━
+    ---
     📅 2026-12-14 07:27 UTC
     🗓 ۲۳ آذر ۱۴۰۵ · ۱۰:۵۷ تهران
     ✏️ 2026-12-14 09:00 UTC
@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 
 import jdatetime
 
-DEFAULT_SEPARATOR = "━━━━━━ ✦ ━━━━━━"
+DEFAULT_SEPARATOR = "---"
 _TEHRAN = ZoneInfo("Asia/Tehran")
 _UTC = datetime.timezone.utc
 _MONTHS = [
