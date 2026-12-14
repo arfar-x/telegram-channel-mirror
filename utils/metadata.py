@@ -18,6 +18,7 @@ the edit time. Everything is derived from the source message's own
 from __future__ import annotations
 
 import datetime
+import re
 from zoneinfo import ZoneInfo
 
 import jdatetime
@@ -59,3 +60,29 @@ def append_footer(text, date, edit_date=None, separator=DEFAULT_SEPARATOR):
     if not text:
         return text
     return f"{text}\n\n{build_footer(date, edit_date, separator)}"
+
+
+# Machine side -----------------------------------------------------------
+# The footer is always: blank line, separator, then lines that start with a
+# fixed marker (📅 post time, ✏️ edit time, 🗓 Jalali rendering of the line
+# above it). Splitting on the LAST "\n\n<separator>\n" whose remainder has
+# exactly this shape is unambiguous even if the content itself contains
+# something that looks like a separator.
+_FOOTER_RE = re.compile(
+    r"\n\n(?P<sep>[^\n]+)\n"
+    r"📅 (?P<posted>\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC\n"
+    r"🗓 (?P<posted_fa>[^\n]+)"
+    r"(?:\n✏️ (?P<edited>\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC\n🗓 (?P<edited_fa>[^\n]+))?\Z"
+)
+
+
+def split_footer(text: str, separator: str = DEFAULT_SEPARATOR) -> tuple[str, dict | None]:
+    """Return ``(content, meta)``; ``meta`` is None if no footer is present.
+
+    ``meta`` has keys ``posted``/``edited`` (``YYYY-MM-DD HH:MM`` UTC strings,
+    ``edited`` None when never edited) and ``posted_fa``/``edited_fa``.
+    """
+    for m in reversed(list(_FOOTER_RE.finditer(text))):
+        if m.group("sep") == separator:
+            return text[: m.start()], m.groupdict(default=None)
+    return text, None
