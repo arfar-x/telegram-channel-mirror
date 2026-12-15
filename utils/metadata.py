@@ -11,7 +11,9 @@ Layout (edit lines only present when the source post was edited)::
     🗓 ۲۳ آذر ۱۴۰۵ · ۱۲:۳۰ تهران
 
 The first pair is the original post time and never changes; the ✏️ pair is
-the edit time. Everything is derived from the source message's own
+the edit time, and is only written for a real edit — a message that was never
+edited gets no ✏️ pair at all, and neither does one whose ``edit_date`` is not
+later than its post time. Everything is derived from the source message's own
 ``date``/``edit_date``, so retries and replays produce identical footers.
 """
 
@@ -50,7 +52,11 @@ def build_footer(
     separator: str = DEFAULT_SEPARATOR,
 ) -> str:
     lines = [separator, f"📅 {_gregorian(date)}", f"🗓 {_jalali(date)}"]
-    if edit_date:
+    # Only a real edit gets the ✏️ pair: a message that was never edited has
+    # no edit_date at all, and an edit Telegram stamps at (or before) the post
+    # time says nothing about the message, so it is not shown either. Compared
+    # as timestamps so a naive/aware mix can never raise mid-send.
+    if edit_date and edit_date.timestamp() > date.timestamp():
         lines += [f"✏️ {_gregorian(edit_date)}", f"🗓 {_jalali(edit_date)}"]
     return "\n".join(lines)
 
