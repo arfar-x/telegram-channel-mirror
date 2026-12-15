@@ -122,3 +122,13 @@
 - If the linked message hasn't been mirrored yet, the link is left as-is (same graceful-degrade precedent as reply-chains, #8) — it is *not* retried or fixed up later once the target is mirrored.
 - A forum-topic link suffix (`t.me/c/<id>/<msg>/<topic>`) is preserved verbatim as trailing text but the topic id itself isn't translated — this project doesn't mirror forum topics.
 - If a formatting entity (bold, italic, spoiler, ...) overlaps the exact span of a rewritten plain-text URL, that entity is dropped rather than risk emitting a misaligned one. The new URL still renders as a clickable link regardless (Telegram clients auto-link plain `http(s)://` text independently of explicit entities) — only the extra formatting on that exact span is lost.
+
+---
+
+## 17. Deleted / Uneditable Destination Messages
+
+**Issue:** Telegram answers `messages.editMessage` with `MESSAGE_ID_INVALID` (400, "The specified message ID is invalid or you can't do that operation on such message") when the destination message isn't there anymore — it was deleted in the destination channel, or the `message_map` row is stale — and also when the message type can't take an edit at all (Telegram refuses to edit polls, dice, forwarded and service posts). `MESSAGE_EDIT_TIME_EXPIRED` (400) is the same class of error when the source edit is older than Telegram's edit window.
+
+**Behaviour:** The retry policy in #14 is for *transient* failures — retrying these two returns the same error forever. `MessageSender._apply_edit` logs the source/dest ids and gives up on that one edit; `pin_message` does the same when the destination id it would pin no longer exists. This matters because the live consumer retries a queued item *in place*: without this, one such edit blocks every event queued behind it for as long as the daemon runs (observed as the same edit erroring every 5 minutes), and the historical pin / pending-edit passes never finish.
+
+**Trade-off:** That individual source edit is not mirrored — the destination copy keeps its old text/caption. The error line names both ids, so if the destination copy was deleted by accident it can be re-sent by hand and the mapping fixed up.

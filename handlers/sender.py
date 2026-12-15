@@ -26,7 +26,11 @@ import time
 from typing import Sequence
 
 from telethon import TelegramClient
-from telethon.errors import MessageNotModifiedError
+from telethon.errors import (
+    MessageEditTimeExpiredError,
+    MessageIdInvalidError,
+    MessageNotModifiedError,
+)
 from telethon.tl.functions.messages import (
     SendMediaRequest,
     UpdatePinnedMessageRequest,
@@ -47,6 +51,13 @@ from utils.metadata import DEFAULT_SEPARATOR, append_footer
 from utils.retry import with_retry
 
 logger = logging.getLogger(__name__)
+
+# Telegram refuses these permanently: the destination message is gone (deleted
+# in the destination, stale mapping) or can't be operated on at all. Retrying
+# can never succeed, so the operation is logged and given up on — otherwise the
+# live consumer, which retries a queued item in place, keeps blocking every
+# event behind it (see LIMITATIONS.md #17).
+_UNUSABLE_DEST_ERRORS = (MessageIdInvalidError, MessageEditTimeExpiredError)
 
 
 class MessageSender:
@@ -205,7 +216,17 @@ class MessageSender:
                 f"No dest mapping yet for source_id={source_id}; "
                 "its target hasn't been mirrored yet."
             )
-        await self._do_pin(dest_id)
+        try:
+            await self._do_pin(dest_id)
+        except _UNUSABLE_DEST_ERRORS as exc:
+            # The mapping points at a destination message that isn't there
+            # anymore — same permanent case as in _apply_edit (#17).
+            logger.error(
+                "Cannot pin dest_id=%d (source_id=%d): %s — destination copy "
+                "is gone; giving up on this pin.",
+                dest_id, source_id, exc,
+            )
+            return
         logger.info("Pinned dest_id=%d (source_id=%d)", dest_id, source_id)
 
     @with_retry()
@@ -504,6 +525,15 @@ class MessageSender:
             logger.info(
                 "Edit for dest_id=%d is a no-op (content not modified) — nothing to do.",
                 dest_id,
+            )
+        except _UNUSABLE_DEST_ERRORS as exc:
+            # No retry can ever fix this one (see LIMITATIONS.md #17): the
+            # destination message is gone or Telegram won't edit it. Give up on
+            # this edit instead of blocking every queued event behind it.
+            logger.error(
+                "Cannot edit dest_id=%d (source_id=%d): %s — destination copy "
+                "is gone or not editable; giving up on this edit.",
+                dest_id, new_message.id, exc,
             )
 
     # ------------------------------------------------------------------
