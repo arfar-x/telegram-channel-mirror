@@ -1,18 +1,16 @@
 """Metadata footer appended to mirrored text/captions.
 
-Layout (edit lines only present when the source post was edited)::
+Layout (edit line only present when the source post was edited)::
 
     <content>
 
     ---
-    📅 2026-12-14 07:27 UTC
-    🗓 ۲۳ آذر ۱۴۰۵ · ۱۰:۵۷ تهران
-    ✏️ 2026-12-14 09:00 UTC
-    🗓 ۲۳ آذر ۱۴۰۵ · ۱۲:۳۰ تهران
+    📅 ۲۳ آذر ۱۴۰۵ · ۱۰:۵۷ تهران
+    ✏️ ۲۳ آذر ۱۴۰۵ · ۱۲:۳۰ تهران
 
-The first pair is the original post time and never changes; the ✏️ pair is
-the edit time, and is only written for a real edit — a message that was never
-edited gets no ✏️ pair at all, and neither does one whose ``edit_date`` is not
+The 📅 line is the original post time and never changes; the ✏️ line is the
+edit time, and is only written for a real edit — a message that was never
+edited gets no ✏️ line at all, and neither does one whose ``edit_date`` is not
 later than its post time. Everything is derived from the source message's own
 ``date``/``edit_date``, so retries and replays produce identical footers.
 """
@@ -27,16 +25,11 @@ import jdatetime
 
 DEFAULT_SEPARATOR = "---"
 _TEHRAN = ZoneInfo("Asia/Tehran")
-_UTC = datetime.timezone.utc
 _MONTHS = [
     "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
     "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
 ]
 _FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
-
-
-def _gregorian(dt: datetime.datetime) -> str:
-    return dt.astimezone(_UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
 def _jalali(dt: datetime.datetime) -> str:
@@ -51,13 +44,13 @@ def build_footer(
     edit_date: datetime.datetime | None = None,
     separator: str = DEFAULT_SEPARATOR,
 ) -> str:
-    lines = [separator, f"📅 {_gregorian(date)}", f"🗓 {_jalali(date)}"]
-    # Only a real edit gets the ✏️ pair: a message that was never edited has
+    lines = [separator, f"📅 {_jalali(date)}"]
+    # Only a real edit gets the ✏️ line: a message that was never edited has
     # no edit_date at all, and an edit Telegram stamps at (or before) the post
     # time says nothing about the message, so it is not shown either. Compared
     # as timestamps so a naive/aware mix can never raise mid-send.
     if edit_date and edit_date.timestamp() > date.timestamp():
-        lines += [f"✏️ {_gregorian(edit_date)}", f"🗓 {_jalali(edit_date)}"]
+        lines += [f"✏️ {_jalali(edit_date)}"]
     return "\n".join(lines)
 
 
@@ -69,24 +62,23 @@ def append_footer(text, date, edit_date=None, separator=DEFAULT_SEPARATOR):
 
 
 # Machine side -----------------------------------------------------------
-# The footer is always: blank line, separator, then lines that start with a
-# fixed marker (📅 post time, ✏️ edit time, 🗓 Jalali rendering of the line
-# above it). Splitting on the LAST "\n\n<separator>\n" whose remainder has
+# The footer is always: blank line, separator, then one line per event, each
+# starting with a fixed marker (📅 post time, ✏️ edit time) and carrying the
+# Jalali date. Splitting on the LAST "\n\n<separator>\n" whose remainder has
 # exactly this shape is unambiguous even if the content itself contains
 # something that looks like a separator.
 _FOOTER_RE = re.compile(
     r"\n\n(?P<sep>[^\n]+)\n"
-    r"📅 (?P<posted>\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC\n"
-    r"🗓 (?P<posted_fa>[^\n]+)"
-    r"(?:\n✏️ (?P<edited>\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC\n🗓 (?P<edited_fa>[^\n]+))?\Z"
+    r"📅 (?P<posted>[^\n]+)"
+    r"(?:\n✏️ (?P<edited>[^\n]+))?\Z"
 )
 
 
 def split_footer(text: str, separator: str = DEFAULT_SEPARATOR) -> tuple[str, dict | None]:
     """Return ``(content, meta)``; ``meta`` is None if no footer is present.
 
-    ``meta`` has keys ``posted``/``edited`` (``YYYY-MM-DD HH:MM`` UTC strings,
-    ``edited`` None when never edited) and ``posted_fa``/``edited_fa``.
+    ``meta`` has keys ``posted``/``edited`` (Jalali date strings, ``edited``
+    None when never edited).
     """
     for m in reversed(list(_FOOTER_RE.finditer(text))):
         if m.group("sep") == separator:

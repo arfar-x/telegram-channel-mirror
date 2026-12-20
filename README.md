@@ -240,7 +240,7 @@ All live events are pushed onto an `asyncio.Queue`. A single consumer coroutine 
 | `LOG_DIR` | ❌ | `logs` | Directory for the daily-dated log files (`mirror-YYYY-MM-DD.log`, `debug-YYYY-MM-DD.log`); empty disables file logging |
 | `LOG_RETENTION_DAYS` | ❌ | `7` | Days of `mirror-YYYY-MM-DD.log` (INFO+: progress, warnings, errors) to keep |
 | `DEBUG_LOG_RETENTION_DAYS` | ❌ | `4` | Days of `debug-YYYY-MM-DD.log` (DEBUG records + flood-wait/retry messages) to keep |
-| `METADATA_ENABLED` | ❌ | `true` | Append a separator and the post date (Gregorian UTC + Jalali Tehran; plus edit date if edited) to mirrored text/captions. Media without a caption is left untouched |
+| `METADATA_ENABLED` | ❌ | `true` | Append a separator and the post date (Jalali, Asia/Tehran; plus edit date if edited) to mirrored text/captions. Media without a caption is left untouched |
 | `METADATA_SEPARATOR` | ❌ | `---` | Separator line placed between content and date |
 
 ---
